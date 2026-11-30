@@ -49,4 +49,44 @@ Output:
 ### Known limitation
 Ambiguous messages are guesses. For "five cars worth forty five crore" the model assumed the total, not the price per car, and nothing in the output
 
-DAY 3
+## Day 3: Batch Extraction Pipeline (File → Gemini → CSV)
+
+**Goal:** stop typing messages into the code. Read many customer messages from a file, extract the details with Gemini, save the results to a CSV, and measure how accurate they are.
+
+### What I built
+`day3/day3_batch.py` does five things:
+1. Reads customer messages from `messages.txt`, one per line
+2. Sends each message to the Gemini API and gets structured JSON back
+3. Calculates `total = quantity × price_each` for every item
+4. Saves everything to `results.csv`, which opens in Excel
+5. Compares the model's answers with an answer key I wrote myself and prints the accuracy
+
+### Results
+- Test set: **YOUR_NUMBER messages** (replace with how many you tested)
+- Accuracy on quantity and price: **YOUR_SCORE** (for example 10/10, replace with your real result)
+
+### What I learned
+- Reading files with `open()` and `with`, and writing CSV files with `csv.DictWriter`
+- `try / except` so one failed request doesn't stop the whole batch
+- A progress counter (`enumerate`) and a pause between requests (`time.sleep`) for free-tier limits
+- Building a small evaluation: write the correct answers first, then let code mark the model
+- A checker can be wrong too, so I tested mine by breaking the answer key on purpose. The row-count guard refuses to give a score when the lists don't line up
+- Limits of my check: it only compares quantity and price, it assumes one item per message, and the answer key is only as good as my own reading of the messages
+
+### Files
+| File | Purpose |
+|---|---|
+| `day3_batch.py` | The full pipeline |
+| `messages.txt` | Input messages |
+| `results.csv` | Output table |
+| `practice_files.py`, `practice_csv.py` | Small practice scripts for reading and writing files |
+
+### How to run
+1. Install packages: `python -m pip install -r requirements.txt`
+2. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+3. From inside the `day3` folder: `python day3_batch.py`
+
+Free-tier models can return 503 (busy). If that happens, wait a minute or change the `MODEL` name at the top of the file.
+
+### Next
+Day 4: improving prompts with system instructions and few-shot examples, and measuring each change with the accuracy check.
