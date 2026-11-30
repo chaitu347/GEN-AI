@@ -1,0 +1,11 @@
+﻿message,name,item,quantity,price_each,date,email,total
+"Hi, I'm Ravi Kumar. I bought 2 laptops on 12 March for 45000 rupees each. My email is ravi@example.com",Ravi Kumar,laptop,2,45000,12 March,ravi@example.com,90000
+"yo this is Priya, got 3 phones last friday at 20k each",Priya,phone,3,20000,last friday,,60000
+"Order for Anil Reddy: one monitor, 12,500 rupees, delivered 5th Jan. Contact anil@mail.com",Anil Reddy,monitor,1,12500,5th Jan,anil@mail.com,12500
+I want a refund!!,,,,,,,
+Paid 5000 total for 2 pens,,pen,2,2500,,,5000
+Ravi ne 3 laptops liye 40000 each pe,Ravi,laptop,3,40000,,,120000
+"Sneha here. Ordered 4 water bottles at 350 each on 3rd Feb, sneha.r@gmail.com",Sneha,water bottle,4,350,3rd Feb,sneha.r@gmail.com,1400
+"two keyboards for 1,800 each, deliver to Kiran",Kiran,keyboard,2,1800,,,3600
+"This is Mohan, I need 10 notebooks, 60 rupees per notebook",Mohan,notebook,10,60,,,600
+"Hello, my name is Divya and I purchased one tablet for 15k on 20 Nov.",Divya,tablet,1,15000,20 Nov,,15000
