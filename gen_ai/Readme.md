@@ -48,3 +48,5 @@ Output:
 
 ### Known limitation
 Ambiguous messages are guesses. For "five cars worth forty five crore" the model assumed the total, not the price per car, and nothing in the output
+
+DAY 3
