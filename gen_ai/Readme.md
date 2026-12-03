@@ -90,3 +90,47 @@ Free-tier models can return 503 (busy). If that happens, wait a minute or change
 
 ### Next
 Day 4: improving prompts with system instructions and few-shot examples, and measuring each change with the accuracy check.
+
+
+## Day 4: Comparing Prompt Versions with a Test Set
+
+**Goal:** stop changing prompts by feel. Build a test set, run two prompt versions on it, and compare scores.
+
+### What I built
+`day4/day4_compare.py` runs the same 24 test messages through two prompt versions and prints a score for each.
+
+- **Version A:** a basic prompt with the field rules.
+- **Version B:** a system instruction (role and number rules such as 1 lakh = 100,000 and a dozen = 12) plus three few-shot examples.
+
+Each test keeps the message and its correct answer together as one tuple: `(message, quantity, price_each)`. That way a question can't shift away from its answer.
+
+### Results
+| Version | Answered correctly | Errors |
+|---|---|---|
+| A (basic prompt) | 23/23 | 1 (503 server busy) |
+| B (system instruction + examples) | 23/23 | 1 (503 server busy) |
+
+**Conclusion:** both versions got everything they answered right, so this test can't separate them. For simple extraction, the basic prompt was already enough. System instructions and examples should matter more on harder tasks, and a prompt should be only as complicated as the task needs.
+
+### What I learned
+- An error is not a wrong answer. My first run counted `429 RESOURCE_EXHAUSTED` as mistakes, so Version B scored 6/12 and looked bad when the model had never answered those messages. Errors are now counted separately and kept out of the score.
+- Error codes: 4xx means my request is wrong (404 wrong model name), 429 means too many requests, and 5xx means a server problem (503 busy). I retry 429, 503 and empty replies, and I stop immediately on other errors because those are my own bugs.
+- Data leakage: few-shot examples must be different from the test messages. Otherwise the model can copy the answer and the score measures memory, not skill.
+- Change one thing at a time. Version B changes two things at once, so it can't show which one helped.
+- A test that every version passes can't tell me which prompt is better. A useful test includes cases where the basic version fails.
+- Every new terminal needs the virtual environment activated again. `No module named 'dotenv'` meant I was missing `(venv)`.
+
+### Files
+| File | Purpose |
+|---|---|
+| `day4_compare.py` | Runs the test set through Version A and Version B and prints scores |
+
+### How to run
+1. Activate the virtual environment, then `python -m pip install -r requirements.txt`
+2. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+3. From inside the `day4` folder: `python day4_compare.py`
+
+Free-tier limits apply. The script waits between requests and retries on 429 and 503. If you still hit limits, wait a few minutes or switch the `MODEL` name at the top of the file.
+
+### Next
+Day 5: embeddings and semantic search, the retrieval half of RAG.
