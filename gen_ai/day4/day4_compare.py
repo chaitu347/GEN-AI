@@ -4,6 +4,7 @@ import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from google.genai import errors
 
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
@@ -24,6 +25,19 @@ TESTS = [
     ("two bikes, 90k each, Kiran", 2, 90000),
     ("I paid 2 lakh for 4 bikes", 4, 50000),
     ("Order: 5 cars, 2 crore each", 5, 20000000),
+    ("one and a half dozen bananas at 4 each", 18, 4),
+    ("10 chairs 25k total", 10, 2500),
+    ("bought 7 pens for ₹3.5k", 7, 500),
+    ("2 laptops, 45 thousand each", 2, 45000),
+    ("5 pens @ Rs.12/-", 5, 12),
+    ("Hi! when will my order arrive?", None, None),
+    ("కిరణ్ 4 కుర్చీలు ఒక్కొక్కటి 2500", 4, 2500),
+    ("3 dozen bananas at 6 each", 36, 6),
+    ("two laptops, twenty five thousand each", 2, 25000),
+    ("4 shirts at 1.2k each", 4, 1200),
+    ("a couple of chairs at 3000 each", 2, 3000),
+    ("8 mugs, 2 thousand 400 in total", 8, 300),
+
 ]
 
 # ---------- Version A: the basic prompt from Day 3 ----------
@@ -75,8 +89,10 @@ def extract(text, version):
             system_instruction=system,
         ),
     )
-    return json.loads(response.text)
-
+    reply = response.text
+    if not reply:
+        raise ValueError("Empty reply from model")
+    return json.loads(reply)
 
 def get_pair(result):
     if isinstance(result, dict):
@@ -86,26 +102,46 @@ def get_pair(result):
     first = result[0]
     return (first.get("quantity"), first.get("price_each"))
 
+def extract_with_retry(text, version, tries=4):
+    for attempt in range(tries):
+        try:
+            return extract(text, version)
+        except errors.ClientError as e:
+            if e.code in (429,503) and attempt < tries - 1:
+                wait = 10 * (attempt + 1)
+                print(f"  Rate limit, waiting {wait}s...")
+                time.sleep(wait)
+            else:
+                raise
+        except ValueError:
+            if attempt < tries - 1:
+                print("  Bad reply, trying again...")
+                time.sleep(3)
+            else:
+                raise
 
 def run_version(version):
     correct = 0
+    errors_count = 0
     for message, exp_quantity, exp_price in TESTS:
         try:
-            got = get_pair(extract(message, version))
+            got = get_pair(extract_with_retry(message, version))
         except Exception as error:
-            print("  Failed:", str(error)[:80])
-            got = ("error", "error")
+            print("  ERROR (not counted):", message[:50], "|", str(error)[:100])
+            errors_count += 1
+            continue
 
         if got == (exp_quantity, exp_price):
             correct += 1
         else:
             print("  MISMATCH:", message)
             print("    got:", got, " expected:", (exp_quantity, exp_price))
-        time.sleep(1)
-    return correct
+        time.sleep(5)
+    return correct, errors_count
 
 
 for version in ["A", "B"]:
     print(f"Running version {version}...")
-    score = run_version(version)
-    print(f"Version {version}: {score}/{len(TESTS)}\n")
+    correct, error_count = run_version(version)
+    answered = len(TESTS) - error_count
+    print(f"Version {version}: {correct}/{answered} answered correctly, {error_count} errors\n")
