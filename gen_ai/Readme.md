@@ -134,3 +134,47 @@ Free-tier limits apply. The script waits between requests and retries on 429 and
 
 ### Next
 Day 5: embeddings and semantic search, the retrieval half of RAG.
+
+## Day 5: Embeddings and Similarity
+
+**Goal:** make a program tell which sentences mean the same thing, even when they share no words. This is the retrieval half of RAG.
+
+### What I built
+Four small scripts in the `day5` folder, each adding one idea:
+
+| File | What it does |
+|---|---|
+| `part1_closeness.py` | Describes things with two numbers (animal-like, vehicle-like) and measures the gap between them |
+| `part2_embed.py` | Asks Gemini's embedding model to turn one sentence into numbers |
+| `part3_similarity.py` | A similarity score where a higher number means closer meaning, tried on tiny lists |
+| `part4_compare.py` | Embeds real sentences and compares them with the similarity score |
+
+### Results
+One sentence became **3072 numbers**, and every sentence gets the same count.
+
+Similarity scores against the refund sentence ("Refunds are credited to your original payment method within 5 business days."):
+
+| Compared sentence | Score |
+|---|---|
+| Same meaning, different words ("Your money will be returned to the card you paid with in about a week.") | 0.757 |
+| Same meaning, as a question ("how do I get my money back?") | 0.627 |
+| Same shop, different topic (gift wrapping) | 0.559 |
+| Nothing to do with the shop (weather in Hyderabad) | 0.500 |
+
+### What I learned
+- An embedding is a list of numbers that represents the meaning of a text. Texts with similar meaning get similar numbers.
+- Sentences with the same meaning scored highest even though they share almost no words, which is search by meaning.
+- **The ranking is reliable, but the exact score is not.** An unrelated sentence still scored 0.5, not 0, so a score is not a percentage of "how related".
+- The gaps can be small (0.500 vs 0.559), so a cutoff for "I don't know" has to be chosen by testing real questions, not guessed.
+- Several texts can be embedded in one call, which saves time and free-tier quota.
+- Python lists start counting at 0, so the first sentence's numbers are `vectors[0]`.
+
+### How to run
+1. Activate the virtual environment, then `python -m pip install -r requirements.txt`
+2. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+3. From inside the `day5` folder: `python part4_compare.py`
+
+If the embedding model name errors, change `gemini-embedding-001` to `gemini-embedding-2`.
+
+### Next
+Day 6: search a list of FAQ lines by meaning, and return "I don't know" when nothing fits.
