@@ -178,3 +178,60 @@ If the embedding model name errors, change `gemini-embedding-001` to `gemini-emb
 
 ### Next
 Day 6: search a list of FAQ lines by meaning, and return "I don't know" when nothing fits.
+
+## Day 6: Semantic Search with an "I Don't Know" Cutoff
+
+**Goal:** search a shop FAQ by meaning, and refuse to answer when nothing fits.
+
+### What I built
+Four scripts in the `day6` folder, each adding one idea:
+
+| File | What it does |
+|---|---|
+| `part1_prepare.py` | Turns 10 FAQ lines into embeddings in one request |
+| `part2_search.py` | Embeds a question and ranks the FAQ lines by similarity |
+| `part3_cutoff.py` | Tests questions with and without answers in the FAQ, to study the cutoff |
+| `part4_idk.py` | Interactive search that answers, or says "I don't know" below the cutoff |
+
+### Results
+
+**First test: 12 questions (7 answerable, 5 not)**
+- All 7 answerable questions matched the correct FAQ line. The lowest best-score was **0.627**.
+- All 5 unanswerable questions matched wrong lines. The highest best-score was **0.573**.
+- The two groups were separate, so I set the cutoff at **0.60**, halfway between them.
+
+**Interactive search**
+| Question | Result | Score |
+|---|---|---|
+| how do I get my money back? | Refund line | 0.627 |
+| can I pay with UPI? | Payment line | 0.785 |
+| how do I cook biryani? | I don't know | 0.515 |
+| what is the capital of France? | I don't know | 0.521 |
+| do you sell phones? | I don't know | 0.593 (only 0.007 below the cutoff) |
+
+**Failure hunt: same-topic questions the FAQ cannot answer**
+| Question | What it returned | Score |
+|---|---|---|
+| how much does a laptop cost? | Laptop warranty line | 0.694 |
+| can I change my delivery address? | 7-day return line | 0.626 |
+
+Both should have said "I don't know". After adding them to the test, the groups overlapped: the lowest answerable score (**0.627**) was lower than the highest unanswerable score (**0.694**). No single cutoff can separate them.
+
+### What I learned
+- Embed the documents once, and embed only the question each time.
+- Search always returns something, even for "what is the capital of France?", so a cutoff is needed.
+- A similarity score shows how close the topic is, not whether the text is true or actually answers the question.
+- Cutoff too low: wrong answers get shown. Cutoff too high: answerable questions get refused.
+- Same-topic traps score as high as correct matches. "how much does a laptop cost?" scored 0.694, higher than four of my correct answers.
+- A cutoff works as a first filter for clearly off-topic questions, but it can't catch on-topic questions that the text doesn't answer. A second check is needed.
+- My test set is small (14 questions), so the cutoff is a setting to keep checking, not a fixed number.
+
+### How to run
+1. Activate the virtual environment, then `python -m pip install -r requirements.txt`
+2. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+3. From inside the `day6` folder: `python part4_idk.py`
+
+If the embedding model name errors, change `gemini-embedding-001` to `gemini-embedding-2`.
+
+### Next
+Day 7: chunking longer text and saving embeddings in a vector database (Chroma). Then RAG, where the chat model reads the retrieved text and says "I don't know" when it doesn't contain the answer.
