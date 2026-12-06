@@ -235,3 +235,67 @@ If the embedding model name errors, change `gemini-embedding-001` to `gemini-emb
 
 ### Next
 Day 7: chunking longer text and saving embeddings in a vector database (Chroma). Then RAG, where the chat model reads the retrieved text and says "I don't know" when it doesn't contain the answer.
+
+
+## Day 7: Chunking and Caching Embeddings
+
+**Goal:** split long text into searchable pieces, search them by meaning, and save the embeddings so they aren't recomputed on every run.
+
+### What I built
+| File | What it does |
+|---|---|
+| `part1_chunk.py` | Splits a 92-word store policy into fixed-size chunks with plain Python |
+| `part2_overlap.py` | Adds overlap so neighbouring chunks share words |
+| `part3_search_chunks.py` | Embeds the chunks and searches them with a question |
+| `part4_cache.py` | Saves chunks and embeddings to a JSON file and loads them on later runs |
+| `part5_chroma.py` | Same idea with Chroma. **Written but not run**, see below |
+
+### Results
+
+**Chunk counts for the same 92 words (chunk size 20)**
+| Overlap | Chunks |
+|---|---|
+| 0 | 5 |
+| 5 | 6 |
+| 10 | 9 |
+
+**Search over 9 chunks (size 20, overlap 10)**
+| Question | Winning chunk | Score | Holds the answer? |
+|---|---|---|---|
+| what does the warranty cover? | chunk 7 | 0.713 | Yes (the start of the sentence is in chunk 6) |
+| when is support open? | chunk 8 | 0.707 | Yes (chunk 9 tied at 0.707) |
+| how long do refunds take? | chunk 5 | 0.664 | Has the time, but not the word "Refunds" (chunk 4 was 0.001 behind) |
+
+**Stale cache test**
+| Run | Question | Best match | Score |
+|---|---|---|---|
+| Cache built before I added a sentence about festival days | what is offered on festival days? | chunk 9, unrelated ("to six in the evening...") | 0.571 |
+| After deleting the cache and rebuilding | what is offered on festival days? | chunk 9, with the new sentence | 0.713 |
+
+### What I learned
+- **Chunking:** one vector for a long document blurs several topics together, so I embed small pieces instead.
+- **Fixed-size cuts land mid-sentence.** Overlap recovers some of them, but a sentence of 17 to 19 words only survives if a chunk starts near it.
+- **Overlap has a cost:** more chunks, and neighbours score almost the same, so a lead of 0.001 means nothing.
+- The answer can be spread across neighbouring chunks, so a RAG system should send the top few chunks to the model, not just the winner.
+- **A cache can go stale without any error.** The program loaded the old saved chunks and returned an unrelated chunk. Changing `chunk_size` has the same effect, because the saved file keeps the settings it was built with. The cache must be deleted for new text or new settings to apply.
+- Two joined words (`email.We`) showed that a sentence needs a space before it, because the text is split into words at spaces.
+- Chroma returns a list of lists, with one inner list per question, so I use `[0]` to pick the results for my one question.
+
+### Not completed: Chroma
+`part5_chroma.py` stores the chunks in a Chroma vector database. On my laptop `import chromadb` fails with:
+
+```
+ImportError: DLL load failed while importing cygrpc: An Application Control policy has blocked this file.
+```
+
+Windows Smart App Control is On and blocks `cygrpc`, a file that `grpcio` (which Chroma needs) uses. A forced reinstall of `grpcio` did not change it. I left the security setting as it is. The code is untested. I plan to try it in Google Colab.
+
+### How to run
+1. Activate the virtual environment, then `python -m pip install -r requirements.txt`
+2. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+3. From inside the `day7` folder: `python part4_cache.py`
+
+Delete `chunks_cache.json` whenever you change the text or the chunk settings.
+
+### Next
+Day 8: a first RAG. Retrieve the top chunks, then let the chat model answer only from them, and say "I don't know" when they don't contain the answer.
