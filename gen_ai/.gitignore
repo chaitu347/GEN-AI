@@ -3,3 +3,4 @@ venv/
 __pycache__/
 pyvenv.cfg
 *_cache.json
+chroma_db/
