@@ -11,6 +11,7 @@ TESTS = [
     ("how long does delivery take?", ["three", "3"]),
     ("how many days do I have to return a product?", ["seven", "7"]),
     ("is delivery free?", ["500"]),
+    ("what is offered on festival days?", ["gift wrapping"]),
     ("how much does a laptop cost?", None),
     ("can I change my delivery address?", None),
     ("who is your CEO?", None),

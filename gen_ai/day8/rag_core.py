@@ -1,7 +1,6 @@
 import os
 import json
 import math
-import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -12,7 +11,6 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = "gemini-3.5-flash-lite"
 EMBED_MODEL = "gemini-embedding-001"
 CACHE_FILE = os.path.join("..", "day7", "chunks_cache.json")
-TOP_K = 3
 
 if not os.path.exists(CACHE_FILE):
     print("Cache file not found. Run part4_cache.py in the day7 folder first.")
@@ -44,7 +42,7 @@ def similarity(a, b):
     return dot / (math.sqrt(len_a) * math.sqrt(len_b))
 
 
-def retrieve(question, k):
+def retrieve(question, k=3):
     q_vector = embed([question])[0]
     scored = []
     for i in range(len(chunks)):
@@ -77,26 +75,16 @@ def answer(question, texts):
     return response.text.strip()
 
 
-questions = [
-    "what does the warranty cover?",
-    "when is support open?",
-    "how long do refunds take?",
-    "what is offered on festival days?",
-    "how much does a laptop cost?",
-    "can I change my delivery address?",
-    "who is your CEO?",
-]
-
-for question in questions:
-    found = retrieve(question, TOP_K)
-
+def answer_question(question, k=3):
+    found = retrieve(question, k)
     texts = []
     for score, number, chunk in found:
         texts.append(chunk)
+    return answer(question, texts), found
 
-    print("Question:", question)
+
+if __name__ == "__main__":
+    reply, found = answer_question("what does the warranty cover?")
     for score, number, chunk in found:
-        print(f"  chunk {number} ({score:.3f})")
-    print("Answer:  ", answer(question, texts))
-    print()
-    time.sleep(2)
+        print(f"chunk {number} ({score:.3f})")
+    print("Answer:", reply)
