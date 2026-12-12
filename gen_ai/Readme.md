@@ -358,3 +358,58 @@ Each test makes 2 requests. If you see 503 or 429 errors, wait a minute and run 
 
 ### Next
 Day 9: answers that show their sources, and RAG over a real document (my first mini project).
+
+## Day 9: Answers with Sources
+
+**Goal:** make the model say which retrieved chunks it used, translate those labels back into real chunks, and measure whether the citations support the answers.
+
+### What I built
+| File | What it does |
+|---|---|
+| `part1_cite.py` | Asks the model to end its answer with a `Sources:` line |
+| `part2_sources.py` | Reads that line in code and prints the real source chunks |
+| `cite_core.py` | Reusable functions: build the prompt, split the reply, translate labels into chunks |
+| `part3_eval_cite.py` | Runs a test list and measures answers, citations and refusals |
+
+### How it works
+The prompt labels each chunk `[1]`, `[2]`, `[3]` (positions in the prompt, not cache chunk numbers). The model writes `Sources: [2]`. My code reads those digits and uses `found[label - 1]` to get the real chunk (`-1` because list positions start at 0 but labels start at 1). Labels outside the range are counted as invalid.
+
+### Results (11 questions, top 3 chunks)
+| Measure | Normal order | Reversed order |
+|---|---|---|
+| Answerable, answer correct | 7 / 7 | FILL_IN |
+| Answerable, a cited chunk contains the answer | 7 / 7 | FILL_IN |
+| Unanswerable, refused with no sources | 4 / 4 | FILL_IN |
+| Invalid source labels | 0 | FILL_IN |
+| Errors (not counted) | 0 | FILL_IN |
+
+### What I learned
+- The `Sources:` line is text the model writes, not something my code computes. It only appears because the prompt asks for that format, with an example.
+- With a loose instruction ("the pieces you used") the model cited all three chunks for every question, even for "I don't know". After I changed it to "ONLY the pieces that contain the information" and "no Sources line for I don't know", most answers cited one or two chunks and refusals cited none.
+- `k` controls how many chunks are sent. The model decides how many to cite, and prompt wording changes that.
+- A citation is a claim by the model, not proof. I check it by testing whether the cited chunk's own text contains the expected answer.
+- Limits of my test: it is small, I tuned the prompt on some of these questions, the keyword check accepts a citation if any cited chunk contains any expected word, and it can't judge wording (one correct-by-keyword answer was awkwardly phrased).
+
+### How to run
+1. Make sure `day7/chunks_cache.json` exists (run `part4_cache.py` in `day7`), and copy `rag_core.py` from `day8` into `day9`.
+2. Activate the virtual environment and create a `.env` file with your key.
+3. From the `day9` folder: `python part3_eval_cite.py`. Set `REVERSE = True` at the top to test reversed chunk order.
+
+### Next
+Day 10: RAG over a real PDF, with page citations.
+
+### Results (17 tests, top 3 chunks)
+| Measure | Normal order | Reversed order |
+|---|---|---|
+| Answerable, answer correct | 10 / 10 | FILL_IN |
+| Answerable, a cited chunk contains the answer | 10 / 10 | FILL_IN |
+| Unanswerable, refused with no sources | 6 / 6 | FILL_IN |
+| Invalid source labels | 0 | FILL_IN |
+| Errors (not counted) | 1 (429 quota) | FILL_IN |
+
+Three of the answerable tests and three of the traps were written after I had tuned the prompt. The reversed column uses only the first 11 tests, to save quota.
+
+### More things I learned
+- 3 of the cited chunks contained none of the expected words. All three were neighbours holding part of the same sentence (for example the start of the warranty sentence, with "year" in the next chunk). Fixed-size chunking spreads one answer across chunks, and the keyword check cannot tell a half-answer from an irrelevant citation.
+- A counter printed inside a loop shows a running total. I read it as a per-question number at first.
+- One test was lost to a 429 quota error, and it is left out of the score.
