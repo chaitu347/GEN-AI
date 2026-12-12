@@ -299,3 +299,62 @@ Delete `chunks_cache.json` whenever you change the text or the chunk settings.
 
 ### Next
 Day 8: a first RAG. Retrieve the top chunks, then let the chat model answer only from them, and say "I don't know" when they don't contain the answer.
+
+
+## Day 8: First RAG (Retrieve, then Generate)
+
+**Goal:** let the chat model answer a question using only the chunks my search found, and say "I don't know" when they don't contain the answer.
+
+### What I built
+| File | What it does |
+|---|---|
+| `part1_prompt.py` | Builds the prompt by hand from a question and chunks, with no AI call |
+| `part2_answer.py` | Sends that prompt to the chat model and prints the answer |
+| `part3_rag.py` | Full loop: search my Day 7 chunks, send the top 3 to the model, print the answer |
+| `rag_core.py` | The same pipeline as reusable functions (`retrieve`, `build_prompt`, `answer_question`) |
+| `part4_eval.py` | Runs a test list through the system and prints a score |
+
+How it works:
+```
+question -> embed -> top 3 chunks (retrieve) -> prompt with the chunks -> chat model (generate) -> answer or "I don't know"
+```
+
+### Results
+
+**Run of `part3_rag.py` on 7 questions (read by eye)**
+| Question | Top chunk (score) | Answer |
+|---|---|---|
+| what does the warranty cover? | chunk 7 (0.713) | factory defects but not accidental damage |
+| when is support open? | chunk 8 (0.707) | nine in the morning to six in the evening, Monday to Saturday |
+| how long do refunds take? | chunk 5 (0.664) | within five business days |
+| what is offered on festival days? | chunk 9 (0.716) | free gift wrapping |
+| how much does a laptop cost? | chunk 6 (0.619) | I don't know. |
+| can I change my delivery address? | chunk 3 (0.577) | I don't know. |
+| who is your CEO? | chunk 9 (0.548) | I don't know. |
+
+**Evaluation with `part4_eval.py`** (fill in from your own output)
+| Measure | Result |
+|---|---|
+| Answerable questions answered correctly | FILL_IN / FILL_IN |
+| Unanswerable questions refused correctly | FILL_IN / FILL_IN |
+| Errors (not counted) | FILL_IN |
+| Effect of `K = 1` instead of `K = 3` | FILL_IN |
+
+### What I learned
+- **Retrieve** finds the most relevant text with embeddings. **Generate** is the chat model writing an answer from that text, not from its own memory.
+- The rule "answer using ONLY the text, otherwise reply exactly: I don't know." makes refusals a fixed phrase my code can detect.
+- Same-topic questions that the text cannot answer ("how much does a laptop cost?") were refused by the model. On Day 6, a similarity score alone could not catch this kind of question. The two days used different texts (a 10-line FAQ versus a 92-word policy), so this is a sign, not a controlled comparison. With my Day 6 cutoff of 0.60, the laptop question (0.619) would have passed the filter.
+- I send the top 3 chunks, not only the best one, because an answer can be split across neighbouring chunks (the warranty sentence sat in chunks 6 and 7).
+- A test that errors is not a wrong answer. My first evaluation showed `0 / 0` and 10 errors, because I unpacked two values from a function that returned a list of three, and because importing a file runs all its code. Errors are counted separately and kept out of the score, and a `0 / 0` result means to read the errors first.
+- A keyword check is rough: it can fail a correct answer in different words and pass a wrong one that contains the word. The test set is small, so a good score only means these questions passed.
+
+### How to run
+1. Run `part4_cache.py` once in the `day7` folder, so `chunks_cache.json` exists.
+2. Activate the virtual environment, then `python -m pip install -r requirements.txt`
+3. Create a `.env` file with your own key: `GEMINI_API_KEY=your_key_here`
+4. From inside the `day8` folder: `python part4_eval.py`
+
+Each test makes 2 requests. If you see 503 or 429 errors, wait a minute and run again, or change the model name in `rag_core.py`.
+
+### Next
+Day 9: answers that show their sources, and RAG over a real document (my first mini project).
