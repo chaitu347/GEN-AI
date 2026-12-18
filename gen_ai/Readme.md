@@ -413,3 +413,5 @@ Three of the answerable tests and three of the traps were written after I had tu
 - 3 of the cited chunks contained none of the expected words. All three were neighbours holding part of the same sentence (for example the start of the warranty sentence, with "year" in the next chunk). Fixed-size chunking spreads one answer across chunks, and the keyword check cannot tell a half-answer from an irrelevant citation.
 - A counter printed inside a loop shows a running total. I read it as a per-question number at first.
 - One test was lost to a 429 quota error, and it is left out of the score.
+
+Day 10
